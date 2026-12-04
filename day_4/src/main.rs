@@ -1,4 +1,4 @@
-fn is_empty(code: &str) -> bool {
+fn is_empty(code: &String) -> bool {
     for l in code.chars() {
         if l != '?' {
             return false;
@@ -8,8 +8,8 @@ fn is_empty(code: &str) -> bool {
     true
 }
 
-fn find_barcode(code: &str) -> usize {
-    if is_empty(code) {
+fn find_barcode(code: String) -> usize {
+    if is_empty(&code) {
         return 1;
     }
 
@@ -31,16 +31,22 @@ fn find_barcode(code: &str) -> usize {
     0
 }
 
-fn main() {
-    let barcodes = "???
+const IS_PART_TWO: bool = true;
+const INPUT: &str = "???
 ??b?
 ???
 ?o?o
 ??
-?or???gg"
-        .split("\n");
+?or???gg";
 
-    let sum: usize = barcodes.map(|b| find_barcode(b)).sum();
+fn main() {
+    let barcodes: Vec<String> = if IS_PART_TWO {
+        vec![INPUT.replace("\n", "")]
+    } else {
+        INPUT.split("\n").map(|x| x.to_string()).collect()
+    };
+
+    let sum: usize = barcodes.into_iter().map(|b| find_barcode(b)).sum();
 
     println!("Total: {}", sum);
 }

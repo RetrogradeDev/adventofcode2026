@@ -13,13 +13,30 @@ enum Button {
 impl Button {
     fn _compute(&self, value: u32) -> u32 {
         match self {
-            Button::Append(a) => string_to_num(format!("{}{}", value, a)),
+            Button::Append(a) => {
+                if value == 0 {
+                    return *a;
+                }
+                let mut p = 10;
+                while p <= *a {
+                    p *= 10;
+                }
+                value * p + a
+            }
             Button::Mult(a) => value * a,
             Button::Div(a) => value / a,
             Button::Replace(a, b) => {
                 string_to_num(value.to_string().replace(&a.to_string(), &b.to_string()))
             }
-            Button::Oct => string_to_num(format!("{:o}", value)),
+            Button::Oct => {
+                let (mut x, mut place, mut out) = (value, 1u32, 0u32);
+                while x > 0 {
+                    out += (x % 8) * place;
+                    place *= 10;
+                    x /= 8;
+                }
+                out
+            }
             Button::Bksp => value / 10,
         }
     }

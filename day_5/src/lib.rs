@@ -100,6 +100,7 @@ fn str_to_num(val: &str) -> u32 {
 
 const IS_PART_TWO: bool = true;
 const MAX: usize = 9999;
+const USE_UNCHECKED: bool = true; // Disable if you are scared of unsafe even though it's safe
 
 pub fn calculate(buttons: Vec<Button>) -> u32 {
     let mut seen = [false; MAX + 1];
@@ -111,7 +112,16 @@ pub fn calculate(buttons: Vec<Button>) -> u32 {
     while let Some(val) = todo.pop() {
         for btn in &buttons {
             let n = btn.compute(val);
-            if !seen[n as usize] {
+
+            // Compiler will handle this
+            let is_seen = if USE_UNCHECKED {
+                // SAFETY: this is only valid if `n` is always in bounds.
+                unsafe { *seen.get_unchecked(n as usize) }
+            } else {
+                seen.get(n as usize).copied().unwrap_or(false)
+            };
+
+            if !is_seen {
                 seen[n as usize] = true;
                 todo.push(n);
 

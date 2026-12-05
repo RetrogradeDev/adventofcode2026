@@ -1,4 +1,4 @@
-use std::{collections::HashSet, fs::read_to_string};
+use std::{collections::HashSet, fs::read_to_string, time::Instant};
 
 #[derive(Debug, Copy, Clone)]
 enum Button {
@@ -11,7 +11,7 @@ enum Button {
 }
 
 impl Button {
-    pub fn compute(&self, value: u32) -> u32 {
+    fn _compute(&self, value: u32) -> u32 {
         match self {
             Button::Append(a) => string_to_num(format!("{}{}", value, a)),
             Button::Mult(a) => value * a,
@@ -22,6 +22,17 @@ impl Button {
             Button::Oct => string_to_num(format!("{:o}", value)),
             Button::Bksp => value / 10,
         }
+    }
+
+    pub fn compute(&self, value: u32) -> u32 {
+        let new = self._compute(value);
+
+        if IS_PART_TWO && new > 9999 {
+            // more than 4 digits, bad microwave
+            return value;
+        }
+
+        new
     }
 }
 
@@ -62,14 +73,20 @@ fn string_to_num(val: String) -> u32 {
     val.parse().unwrap()
 }
 
+const IS_PART_TWO: bool = true;
+
 fn main() {
     let input = read_to_string("input.txt").unwrap();
     let buttons: Vec<Button> = input.split(" ").map(|b| Button::from(b)).collect();
 
+    let start = Instant::now();
+
     let mut seen = HashSet::new();
     seen.insert(0);
 
-    for _ in 0..3 {
+    let loops = if IS_PART_TWO { buttons.len().pow(2) } else { 3 };
+
+    for _ in 0..loops {
         let current: Vec<_> = seen.iter().copied().collect();
 
         for val in current {
@@ -80,5 +97,6 @@ fn main() {
     }
 
     let sum: u32 = seen.iter().sum();
-    println!("Sum: {}", sum);
+    let end = start.elapsed();
+    println!("Sum: {}, elapsed: {:?}", sum, end);
 }

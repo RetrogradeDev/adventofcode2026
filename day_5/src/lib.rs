@@ -148,7 +148,8 @@ pub fn calculate(buttons: &[Button]) -> u32 {
     let mut seen = [false; MAX + 1];
     seen[0] = true;
 
-    let mut todo = vec![0u32];
+    let mut todo = Vec::with_capacity(MAX + 1);
+    todo.push(0);
     let mut sum = 0;
 
     while let Some(val) = todo.pop() {

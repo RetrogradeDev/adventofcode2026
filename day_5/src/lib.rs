@@ -2,7 +2,7 @@ use std::fs::read_to_string;
 
 #[derive(Debug, Copy, Clone)]
 pub enum Button {
-    Append(u32),
+    Append(u32, u32), // a, p
     Mult(u32),
     Div(u32),
     Replace(u32, u32),
@@ -13,13 +13,9 @@ pub enum Button {
 impl Button {
     fn _compute(&self, value: u32) -> u32 {
         match self {
-            Button::Append(a) => {
+            Button::Append(a, p) => {
                 if value == 0 {
                     return *a;
-                }
-                let mut p = 10;
-                while p <= *a {
-                    p *= 10;
                 }
                 value * p + a
             }
@@ -55,12 +51,12 @@ impl Button {
     pub fn compute(&self, value: u32) -> u32 {
         let new = self._compute(value);
 
-        if IS_PART_TWO && new > MAX as u32 {
+        if new > MAX as u32 {
             // more than 4 digits, bad microwave
             return value;
+        } else {
+            new
         }
-
-        new
     }
 }
 
@@ -90,7 +86,13 @@ impl From<&str> for Button {
         }
 
         // If it's none of the above, it's just [A]
-        return Self::Append(str_to_num(value));
+        let a = str_to_num(value);
+        // precompute p once
+        let mut p = 10;
+        while p <= a {
+            p *= 10;
+        }
+        Self::Append(a, p)
     }
 }
 
@@ -98,11 +100,10 @@ fn str_to_num(val: &str) -> u32 {
     val.parse().unwrap()
 }
 
-const IS_PART_TWO: bool = true;
 const MAX: usize = 9999;
 const USE_UNCHECKED: bool = true; // Disable if you are scared of unsafe even though it's safe
 
-pub fn calculate(buttons: Vec<Button>) -> u32 {
+pub fn calculate(buttons: &[Button]) -> u32 {
     let mut seen = [false; MAX + 1];
     seen[0] = true;
 
@@ -110,7 +111,7 @@ pub fn calculate(buttons: Vec<Button>) -> u32 {
     let mut sum = 0;
 
     while let Some(val) = todo.pop() {
-        for btn in &buttons {
+        for btn in buttons {
             let n = btn.compute(val);
 
             // Compiler will handle this

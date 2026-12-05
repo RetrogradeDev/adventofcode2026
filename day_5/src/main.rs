@@ -6,7 +6,7 @@ fn main() {
 
     let start = Instant::now();
 
-    let sum = calculate(buttons);
+    let sum = calculate(&buttons);
 
     let end = start.elapsed();
     println!("Sum: {}, elapsed: {:?}", sum, end);

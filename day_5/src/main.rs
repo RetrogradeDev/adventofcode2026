@@ -26,7 +26,18 @@ impl Button {
             Button::Mult(a) => value * a,
             Button::Div(a) => value / a,
             Button::Replace(a, b) => {
-                string_to_num(value.to_string().replace(&a.to_string(), &b.to_string()))
+                // assumes single-digit a and b
+                if value == 0 {
+                    return if *a == 0 { *b } else { 0 };
+                }
+                let (mut x, mut place, mut out) = (value, 1u32, 0u32);
+                while x > 0 {
+                    let d = x % 10;
+                    out += (if d == *a { *b } else { d }) * place;
+                    place *= 10;
+                    x /= 10;
+                }
+                out
             }
             Button::Oct => {
                 let (mut x, mut place, mut out) = (value, 1u32, 0u32);
@@ -84,9 +95,6 @@ impl From<&str> for Button {
 }
 
 fn str_to_num(val: &str) -> u32 {
-    val.parse().unwrap()
-}
-fn string_to_num(val: String) -> u32 {
     val.parse().unwrap()
 }
 

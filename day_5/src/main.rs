@@ -1,4 +1,4 @@
-use std::{collections::HashSet, fs::read_to_string, time::Instant};
+use std::{fs::read_to_string, time::Instant};
 
 #[derive(Debug, Copy, Clone)]
 enum Button {
@@ -27,7 +27,7 @@ impl Button {
     pub fn compute(&self, value: u32) -> u32 {
         let new = self._compute(value);
 
-        if IS_PART_TWO && new > 9999 {
+        if IS_PART_TWO && new > MAX as u32 {
             // more than 4 digits, bad microwave
             return value;
         }
@@ -74,6 +74,7 @@ fn string_to_num(val: String) -> u32 {
 }
 
 const IS_PART_TWO: bool = true;
+const MAX: usize = 9999;
 
 fn main() {
     let input = read_to_string("input.txt").unwrap();
@@ -81,22 +82,28 @@ fn main() {
 
     let start = Instant::now();
 
-    let mut seen = HashSet::new();
-    seen.insert(0);
+    let mut seen = [false; MAX + 1];
+    seen[0] = true;
 
-    let loops = if IS_PART_TWO { buttons.len().pow(2) } else { 3 };
+    let mut todo = vec![0u32];
 
-    for _ in 0..loops {
-        let current: Vec<_> = seen.iter().copied().collect();
-
-        for val in current {
-            for btn in &buttons {
-                seen.insert(btn.compute(val));
+    while let Some(val) = todo.pop() {
+        for btn in &buttons {
+            let n = btn.compute(val);
+            if !seen[n as usize] {
+                seen[n as usize] = true;
+                todo.push(n);
             }
         }
     }
 
-    let sum: u32 = seen.iter().sum();
+    let sum: u32 = seen
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| **s)
+        .map(|(i, _)| i as u32)
+        .sum();
+
     let end = start.elapsed();
     println!("Sum: {}, elapsed: {:?}", sum, end);
 }

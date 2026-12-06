@@ -1,7 +1,18 @@
 use std::{collections::HashMap, fs::read_to_string};
 
-const COORDS: [(isize, isize); 3] = [(11, 20), (10, 22), (12, 20)];
-const COORD_ID: u16 = 7;
+const COORDS: [P; 3] = [(47, 30), (29, 59), (56, 35)];
+const COORD_ID: u16 = 2026;
+
+type P = (isize, isize);
+
+fn apply(v: P, swap: bool, sx: isize, sy: isize) -> P {
+    let (a, b) = if swap { (v.1, v.0) } else { v };
+    (sx * a, sy * b)
+}
+
+fn sub_coords(a: P, b: P) -> P {
+    (b.0 - a.0, b.1 - a.1)
+}
 
 fn main() {
     let mut nodes: HashMap<u16, Vec<u16>> = HashMap::new();
@@ -96,8 +107,6 @@ fn main() {
         }
     }
 
-    println!("Rows: {:?}", row);
-
     let get_coords_of_id = |id| {
         row.iter().enumerate().find_map(|(row, values)| {
             values
@@ -107,87 +116,42 @@ fn main() {
         })
     };
 
-    // blabla
-    //
-    let desired_dx12 = COORDS[1].0 - COORDS[0].0;
-    let desired_dx23 = COORDS[2].0 - COORDS[1].0;
-    let desired_dx31 = COORDS[0].0 - COORDS[2].0;
+    let want12: P = sub_coords(COORDS[0], COORDS[1]);
+    let want23: P = sub_coords(COORDS[1], COORDS[2]);
+    let want31: P = sub_coords(COORDS[2], COORDS[0]);
 
-    let desired_dy12 = COORDS[1].1 - COORDS[0].1;
-    let desired_dy23 = COORDS[2].1 - COORDS[1].1;
-    let desired_dy31 = COORDS[0].1 - COORDS[2].1;
+    let c1: P = get_coords_of_id(1).unwrap();
+    let c2: P = get_coords_of_id(2).unwrap();
+    let c3: P = get_coords_of_id(3).unwrap();
 
-    let c1 = get_coords_of_id(1).unwrap();
-    let c2 = get_coords_of_id(2).unwrap();
-    let c3 = get_coords_of_id(3).unwrap();
+    let local_d12: P = sub_coords(c1, c2);
+    let local_d23: P = sub_coords(c2, c3);
+    let local_d31: P = sub_coords(c3, c1);
 
-    let local_dx12 = c2.0 - c1.0;
-    let local_dx23 = c3.0 - c2.0;
-    let local_dx31 = c1.0 - c3.0;
-
-    let local_dy12 = c2.1 - c1.1;
-    let local_dy23 = c3.1 - c2.1;
-    let local_dy31 = c1.1 - c3.1;
+    let mut found: Option<(bool, isize, isize)> = None;
 
     // Generate possible symetries
     for swap in [false, true] {
         for sign_x in [1, -1isize] {
             for sign_y in [1, -1isize] {
-                let transformed_dx12 = if swap {
-                    sign_x * local_dy12
-                } else {
-                    sign_x * local_dx12
-                };
-                let transformed_dx23 = if swap {
-                    sign_x * local_dy23
-                } else {
-                    sign_x * local_dx23
-                };
-                let transformed_dx31 = if swap {
-                    sign_x * local_dy31
-                } else {
-                    sign_x * local_dx31
-                };
+                let got12 = apply(local_d12, swap, sign_x, sign_y);
+                let got23 = apply(local_d23, swap, sign_x, sign_y);
+                let got31 = apply(local_d31, swap, sign_x, sign_y);
 
-                let transformed_dy12 = if swap {
-                    sign_y * local_dx12
-                } else {
-                    sign_y * local_dy12
-                };
-                let transformed_dy23 = if swap {
-                    sign_y * local_dx23
-                } else {
-                    sign_y * local_dy23
-                };
-                let transformed_dy31 = if swap {
-                    sign_y * local_dx31
-                } else {
-                    sign_y * local_dy31
-                };
-
-                if transformed_dx12 == desired_dx12
-                    && transformed_dy12 == desired_dy12
-                    && transformed_dx23 == desired_dx23
-                    && transformed_dy23 == desired_dy23
-                    && transformed_dx31 == desired_dx31
-                    && transformed_dy31 == desired_dy31
-                {
-                    let tx = if swap { sign_x * c1.1 } else { sign_x * c1.0 };
-                    let ty = if swap { sign_y * c1.0 } else { sign_y * c1.1 };
-                    let shift_x = COORDS[0].0 - tx;
-                    let shift_y = COORDS[0].1 - ty;
-
-                    let c1 = get_coords_of_id(COORD_ID).unwrap();
-
-                    let tx = if swap { sign_x * c1.1 } else { sign_x * c1.0 };
-                    let ty = if swap { sign_y * c1.0 } else { sign_y * c1.1 };
-
-                    let x = tx + shift_x;
-                    let y = ty + shift_y;
-
-                    println!("X: {}, Y: {}", x, y);
+                if got12 == want12 && got23 == want23 && got31 == want31 {
+                    found = Some((swap, sign_x, sign_y));
+                    break;
                 }
             }
         }
     }
+
+    let (swap, sx, sy) = found.expect("no transform matched");
+    let trans1 = apply(c1, swap, sx, sy);
+    let shift = sub_coords(trans1, COORDS[0]);
+    let t = apply(get_coords_of_id(COORD_ID).unwrap(), swap, sx, sy);
+
+    let new = (t.0 + shift.0, t.1 + shift.1);
+
+    println!("Coords: {},{}", new.0, new.1);
 }

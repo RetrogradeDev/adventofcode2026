@@ -1,18 +1,18 @@
 use std::{collections::HashMap, fs::read_to_string};
 
 type P = (i64, i64);
-enum Position {
+enum Rule {
     Anchor(String, P),               // Name, pos
     Offset(String, P, String),       // Name, delta, base
     Between(String, String, String), // Name, a, b
 }
 
 #[derive(Debug, Clone)]
-struct Equitation {
+struct Equation {
     coeffs: HashMap<String, i64>,
     rhs: P,
 }
-impl Equitation {
+impl Equation {
     pub fn new(coeffs: Vec<(String, i64)>, rhs: P) -> Self {
         let mut map = HashMap::new();
         for (name, coeff) in coeffs {
@@ -22,11 +22,11 @@ impl Equitation {
         Self { coeffs: map, rhs }
     }
 
-    pub fn from_rule(rule: Position) -> Self {
+    pub fn from_rule(rule: Rule) -> Self {
         let mut out = match rule {
-            Position::Anchor(name, pos) => Self::new(vec![(name, 1)], pos), // A = pos
-            Position::Offset(name, delta, from) => Self::new(vec![(name, 1), (from, -1)], delta), // A - B = delta
-            Position::Between(name, a, b) => Self::new(vec![(name, 2), (a, -1), (b, -1)], (0, 0)), // 2C = A + B
+            Rule::Anchor(name, pos) => Self::new(vec![(name, 1)], pos), // A = pos
+            Rule::Offset(name, delta, from) => Self::new(vec![(name, 1), (from, -1)], delta), // A - B = delta
+            Rule::Between(name, a, b) => Self::new(vec![(name, 2), (a, -1), (b, -1)], (0, 0)), // 2C = A + B
         };
         out.normalize();
         out
@@ -49,7 +49,7 @@ impl Equitation {
         }
     }
 
-    pub fn eliminate(&mut self, other: &Equitation, name: &String) {
+    pub fn eliminate(&mut self, other: &Equation, name: &String) {
         let mut other = other.clone();
         let a = self.coeffs.get(name).unwrap();
         let b = other.coeffs.get(name).unwrap();
@@ -82,7 +82,7 @@ impl Equitation {
     }
 }
 struct Basis {
-    rows: HashMap<String, Equitation>,
+    rows: HashMap<String, Equation>,
     order: Vec<String>,
 }
 impl Basis {
@@ -93,7 +93,7 @@ impl Basis {
         }
     }
 
-    fn reduce(&self, eq: &mut Equitation) {
+    fn reduce(&self, eq: &mut Equation) {
         for pivot in &self.order {
             if eq.coeffs.contains_key(pivot) {
                 let pivot_eq = self.rows.get(pivot).unwrap();
@@ -101,7 +101,7 @@ impl Basis {
             }
         }
     }
-    fn insert(&mut self, pivot: String, eq: Equitation) {
+    fn insert(&mut self, pivot: String, eq: Equation) {
         self.rows.insert(pivot.clone(), eq);
         self.order.push(pivot);
     }
@@ -119,13 +119,13 @@ pub fn gcd(a: i64, b: i64) -> i64 {
     a
 }
 
-fn parse_line(value: &str) -> Position {
+fn parse_line(value: &str) -> Rule {
     if value.contains("at") {
         let (a, rest) = value.split_once(" ").unwrap();
         let (_, b) = rest.split_once("at ").unwrap();
         let (x, y) = b.split_once(",").unwrap();
 
-        return Position::Anchor(a.to_string(), (x.parse().unwrap(), y.parse().unwrap()));
+        return Rule::Anchor(a.to_string(), (x.parse().unwrap(), y.parse().unwrap()));
     }
     if value.contains("from") {
         let mut iter = value.split(" ");
@@ -135,7 +135,7 @@ fn parse_line(value: &str) -> Position {
         iter.next(); // from
         let b = iter.next().unwrap();
 
-        return Position::Offset(
+        return Rule::Offset(
             a.to_string(),
             (x.parse().unwrap(), y.parse().unwrap()),
             b.to_string(),
@@ -150,14 +150,14 @@ fn parse_line(value: &str) -> Position {
         iter.next(); // and
         let c = iter.next().unwrap();
 
-        return Position::Between(a.to_string(), b.to_string(), c.to_string());
+        return Rule::Between(a.to_string(), b.to_string(), c.to_string());
     }
 
     panic!("Bad input");
 }
 
-fn insert_rule(rule: Position, target: String, basis: &mut Basis) {
-    let mut eq = Equitation::from_rule(rule);
+fn insert_rule(rule: Rule, target: String, basis: &mut Basis) {
+    let mut eq = Equation::from_rule(rule);
 
     basis.reduce(&mut eq);
 

@@ -9,18 +9,18 @@ enum Position {
     ReverseBetween(String, String),
 }
 
-fn parse_line(value: &str) -> (&str, Position) {
+fn parse_line(value: &str) -> Vec<(&str, Position)> {
     if value.contains("at") {
         let (a, rest) = value.split_once(" ").unwrap();
         let (_, b) = rest.split_once("at ").unwrap();
         let (x, y) = b.split_once(",").unwrap();
 
-        return (
+        return vec![(
             a,
             Position::Coords {
                 pos: (x.parse().unwrap(), y.parse().unwrap()),
             },
-        );
+        )];
     }
     if value.contains("from") {
         let mut iter = value.split(" ");
@@ -30,13 +30,22 @@ fn parse_line(value: &str) -> (&str, Position) {
         iter.next(); // from
         let b = iter.next().unwrap();
 
-        return (
-            a,
-            Position::From {
-                delta: (x.parse().unwrap(), y.parse().unwrap()),
-                from: b.to_string(),
-            },
-        );
+        return vec![
+            (
+                a,
+                Position::From {
+                    delta: (x.parse().unwrap(), y.parse().unwrap()),
+                    from: b.to_string(),
+                },
+            ),
+            (
+                b,
+                Position::From {
+                    delta: (-(x.parse::<i32>().unwrap()), -(y.parse::<i32>().unwrap())),
+                    from: a.to_string(),
+                },
+            ),
+        ];
     }
     if value.contains("between") {
         let mut iter = value.split(" ");
@@ -47,7 +56,11 @@ fn parse_line(value: &str) -> (&str, Position) {
         iter.next(); // and
         let c = iter.next().unwrap();
 
-        return (a, Position::Between(b.to_string(), c.to_string()));
+        return vec![
+            (a, Position::Between(b.to_string(), c.to_string())),
+            (b, Position::ReverseBetween(a.to_string(), c.to_string())),
+            (c, Position::ReverseBetween(a.to_string(), b.to_string())),
+        ];
     }
 
     panic!("Bad input");
@@ -62,28 +75,38 @@ fn solve_for(positions: &HashMap<String, Vec<Position>>, key: &String, ori: &Str
             Position::Coords { pos } => Some(*pos),
             Position::From { delta, from } => {
                 if *from == *ori {
-                    return None;
+                    continue;
                 }
-                let from = solve_for(positions, &from, key)?;
+                let Some(from) = solve_for(positions, &from, key) else {
+                    continue;
+                };
                 Some((from.0 + delta.0, from.1 + delta.1))
             }
             Position::Between(a, b) => {
                 if *a == *ori || *b == *ori {
-                    return None;
+                    continue;
                 }
 
-                let a = solve_for(positions, &a, key)?;
-                let b = solve_for(positions, &b, key)?;
+                let Some(a) = solve_for(positions, &a, key) else {
+                    continue;
+                };
+                let Some(b) = solve_for(positions, &b, key) else {
+                    continue;
+                };
 
                 Some((a.0 + (b.0 - a.0) / 2, a.1 + (b.1 - a.1) / 2))
             }
             Position::ReverseBetween(b, c) => {
                 if *b == *ori || *c == *ori {
-                    return None;
+                    continue;
                 }
 
-                let b = solve_for(positions, &b, key)?;
-                let c = solve_for(positions, &c, key)?;
+                let Some(b) = solve_for(positions, &b, key) else {
+                    continue;
+                };
+                let Some(c) = solve_for(positions, &c, key) else {
+                    continue;
+                };
 
                 Some((c.0 - 2 * (c.0 - b.0), c.1 - 2 * (c.1 - b.1)))
             }
@@ -102,40 +125,17 @@ fn main() {
     let mut positions: HashMap<String, Vec<Position>> = HashMap::new();
 
     for line in input.lines() {
-        let (key, val) = parse_line(line);
+        let list = parse_line(line);
 
-        if let Some(vals) = positions.get_mut(key) {
-            vals.push(val);
-        } else {
-            positions.insert(key.to_string(), vec![val]);
-        }
-    }
-
-    let mut to_insert = Vec::new();
-
-    for (key, vals) in &positions {
-        for val in vals {
-            if let Position::Between(a, b) = val {
-                let a_str = a.to_string();
-                let b_str = b.to_string();
-
-                if !positions.contains_key(&a_str) {
-                    to_insert.push((
-                        a_str,
-                        vec![Position::ReverseBetween(key.clone(), b_str.clone())],
-                    ));
-                }
-                if !positions.contains_key(&b_str) {
-                    to_insert.push((
-                        b_str,
-                        vec![Position::ReverseBetween(key.clone(), a.to_string())],
-                    ));
-                }
+        for item in list {
+            let (key, val) = item;
+            if let Some(vals) = positions.get_mut(key) {
+                vals.push(val);
+            } else {
+                positions.insert(key.to_string(), vec![val]);
             }
         }
     }
-
-    positions.extend(to_insert);
 
     let pos = solve_for(&positions, &"X".to_string(), &"X".to_string()).unwrap();
     println!("Shovel is at: {},{}", pos.0, pos.1);

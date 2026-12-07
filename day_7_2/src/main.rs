@@ -81,6 +81,31 @@ impl Equitation {
         self.normalize();
     }
 }
+struct Basis {
+    rows: HashMap<String, Equitation>,
+    order: Vec<String>,
+}
+impl Basis {
+    fn new() -> Self {
+        Self {
+            rows: HashMap::new(),
+            order: Vec::new(),
+        }
+    }
+
+    fn reduce(&self, eq: &mut Equitation) {
+        for pivot in &self.order {
+            if eq.coeffs.contains_key(pivot) {
+                let pivot_eq = self.rows.get(pivot).unwrap();
+                eq.eliminate(pivot_eq, pivot);
+            }
+        }
+    }
+    fn insert(&mut self, pivot: String, eq: Equitation) {
+        self.rows.insert(pivot.clone(), eq);
+        self.order.push(pivot);
+    }
+}
 
 pub fn gcd(a: i64, b: i64) -> i64 {
     let (mut a, mut b) = (a.abs(), b.abs());
@@ -131,15 +156,10 @@ fn parse_line(value: &str) -> Position {
     panic!("Bad input");
 }
 
-fn insert_rule(rule: Position, target: String, basis: &mut HashMap<String, Equitation>) {
+fn insert_rule(rule: Position, target: String, basis: &mut Basis) {
     let mut eq = Equitation::from_rule(rule);
 
-    let keys: Vec<_> = eq.coeffs.keys().cloned().collect();
-    for key in keys {
-        if basis.contains_key(&key) {
-            eq.eliminate(basis.get(&key).unwrap(), &key);
-        }
-    }
+    basis.reduce(&mut eq);
 
     let pivot = eq
         .coeffs
@@ -151,18 +171,26 @@ fn insert_rule(rule: Position, target: String, basis: &mut HashMap<String, Equit
         });
 
     if let Some(pivot) = pivot {
-        basis.insert(pivot.clone(), eq);
+        basis.insert(pivot, eq);
     }
 }
 
 fn main() {
     let input = read_to_string("input.txt").unwrap();
 
-    let mut basis: HashMap<String, Equitation> = HashMap::new();
+    let target = "X";
+
+    let mut basis = Basis::new();
 
     for line in input.lines() {
-        insert_rule(parse_line(line), "B".to_string(), &mut basis);
+        insert_rule(parse_line(line), target.to_string(), &mut basis);
     }
 
-    println!("Basis: {:?}", basis);
+    println!("Basis: {:?}", basis.rows);
+
+    let tgt = basis.rows.get(target).unwrap();
+    let coeff = tgt.coeffs.get(target).unwrap();
+    let coords = (tgt.rhs.0 / coeff, tgt.rhs.1 / coeff);
+
+    println!("Coords are: {},{}", coords.0, coords.1);
 }
